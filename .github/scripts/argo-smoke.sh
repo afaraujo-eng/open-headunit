@@ -47,6 +47,7 @@ adb shell am broadcast -a com.roadrover.frontpane.keyevent.media --es action nex
 adb logcat -d -v threadtime > "$OUT/logcat-carplay.txt"
 grep -E "FakeBox|CarPlayBox:|SurfaceBlackFlush|Roadrover media" "$OUT/logcat-carplay.txt" | cut -c1-170 | head -60
 [ "$(grep -c 'FakeBox.*touch action' "$OUT/logcat-carplay.txt")" -ge 6 ] || fail "toques não chegaram ao adaptador"
+echo "--- decodificador"; grep -vE "FakeBox|CarPlayBox:|dalvikvm|AudioTrack" "$OUT/logcat-carplay.txt" | grep -iE "VideoDecoder|codec|OMX|decoder|stage|ACodec|render|gralloc|SurfaceTexture|SurfaceFlinger|dropp|stall" | cut -c1-230 | awk '!v[substr($0,45,90)]++' | head -70
 python3 - "$OUT" <<'P' || fail "o vídeo não apareceu ou está parado"
 import sys
 from PIL import Image
