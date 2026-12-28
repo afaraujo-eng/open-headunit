@@ -7,6 +7,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.BuildConfig
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.app.SurfaceActivity
 import com.andrerinas.openheadunit.connection.carkey.CarKeysManager
@@ -50,7 +51,13 @@ abstract class CarPlayScreenActivity : SurfaceActivity(), IProjectionView.Callba
         val view = findViewById<ProjectionView>(R.id.carplay_box_view)
         view.appliesProjectionScale = false
         projectionView = view
-        bindScreen(findViewById(R.id.carplay_box_container), view)
+        val container = findViewById<FrameLayout>(R.id.carplay_box_container)
+        if (BuildConfig.ARGO_PROFILE) {
+            // On the AC8317 an opaque background behind the SurfaceView hides the video.
+            container.background = null
+            window.setBackgroundDrawable(null)
+        }
+        bindScreen(container, view)
     }
 
     // Split from setUpScreen so a test can pass a plain layout and a plain view, with no App.

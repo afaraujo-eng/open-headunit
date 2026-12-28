@@ -11,6 +11,7 @@ import android.view.View
 import android.view.PixelCopy
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import com.andrerinas.openheadunit.BuildConfig
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.decoder.video.DecoderStopPolicy
 import com.andrerinas.openheadunit.decoder.video.VideoDecoder
@@ -105,6 +106,8 @@ class ProjectionView @JvmOverloads constructor(
 
     override fun surfaceCreated(holder: SurfaceHolder) {
         AppLog.i("holder $holder")
+        // On the AC8317 the decoder's picture stays black unless the surface was drawn once first.
+        if (BuildConfig.ARGO_PROFILE) SurfaceBlackFlush.flush(holder.surface)
         callbacks.forEach { it.onSurfaceCreated(holder.surface) }
     }
 

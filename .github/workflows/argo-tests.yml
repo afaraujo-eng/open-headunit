@@ -1,0 +1,121 @@
+name: Testes CarPlay Argo
+
+on:
+  push:
+    branches: [argo-carplay]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ARGO: -PargoProfile=true -PappIdOverride=deezer.android.app
+
+jobs:
+  apk-x86:
+    name: APK de teste (x86)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21" }
+      - uses: android-actions/setup-android@v4
+        with: { packages: '' }
+      - run: sdkmanager "ndk;29.0.14206865" "cmake;3.22.1"
+      - uses: gradle/actions/setup-gradle@v6
+      - run: |
+          ./gradlew :app:assembleGithubDebug --stacktrace $ARGO -PargoAbi=x86 "-PappLabel=CarPlay Argo"
+          cp app/build/outputs/apk/github/debug/*.apk CarPlay-Argo-x86.apk
+      - uses: actions/upload-artifact@v7
+        with: { name: apk-x86, path: CarPlay-Argo-x86.apk, if-no-files-found: error }
+
+  unitarios:
+    name: Testes unitários
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21" }
+      - uses: android-actions/setup-android@v4
+        with: { packages: '' }
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew :app:testGithubDebugUnitTest --stacktrace
+      - name: Resumo
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - <<'P'
+          import glob, xml.etree.ElementTree as E
+          t=f=s=0
+          for p in glob.glob('app/build/test-results/testGithubDebugUnitTest/*.xml'):
+              r=E.parse(p).getroot(); t+=int(r.get('tests')); f+=int(r.get('failures'))+int(r.get('errors')); s+=int(r.get('skipped'))
+              for c in r.iter('testcase'):
+                  for x in list(c.findall('failure'))+list(c.findall('error')):
+                      print('FALHOU', c.get('classname'), c.get('name'), (x.get('message') or '')[:200])
+          print(f'RESUMO testes={t} falhas={f} ignorados={s}')
+          P
+
+  lint:
+    name: Lint de APIs antigas (perfil Argo)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21" }
+      - uses: android-actions/setup-android@v4
+        with: { packages: '' }
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew :app:lintGithubDebug -PlintGate --stacktrace $ARGO
+      - if: ${{ failure() }}
+        run: grep -A4 "Error:" app/build/reports/lint-results-githubDebug.txt | head -60
+
+  dex:
+    name: Chamadas java.* novas demais
+    needs: apk-x86
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v8
+        with: { name: apk-x86, path: apk }
+      - run: |
+          dexdump="$(printf '%s\n' "$ANDROID_HOME"/build-tools/*/dexdump | sort -V | tail -n 1)"
+          api="$(printf '%s\n' "$ANDROID_HOME"/platforms/android-*/data/api-versions.xml | sort -V | tail -n 1)"
+          python3 -I .github/scripts/dex-api-check.py apk/*.apk "$api" "$dexdump" 16 app/dex-api-baseline.txt
+
+  emulador:
+    name: Abrir no Android 4.2.2
+    needs: apk-x86
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v8
+        with: { name: apk-x86, path: apk }
+      - name: Baixar o app Android Auto que já está na central
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --repo gustavomorozi/android-auto-argo --pattern AndroidAuto-Argo.apk --dir outro || echo "não baixou; segue sem ele"
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 17
+          target: default
+          arch: x86
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -skin 1024x600
+          script: bash .github/scripts/argo-smoke.sh
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with: { name: emulador-4.2.2, path: smoke/, if-no-files-found: warn }

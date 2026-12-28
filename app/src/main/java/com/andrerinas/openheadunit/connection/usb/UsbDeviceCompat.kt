@@ -36,6 +36,8 @@ class UsbDeviceCompat(val wrappedDevice: UsbDevice) {
         get() = isInAccessoryMode(wrappedDevice)
 
     companion object {
+        private const val CARLINKIT_VID = 0x1314
+
         /** Null on head units whose ROM ships without the USB service; treat that as no devices. */
         fun usbManager(context: Context): UsbManager? =
             context.getSystemService(Context.USB_SERVICE) as? UsbManager
@@ -191,6 +193,10 @@ class UsbDeviceCompat(val wrappedDevice: UsbDevice) {
             for (i in 0 until device.interfaceCount) {
                 interfaces.add(describe(device.getInterface(i)))
             }
+            // Below API 21 the names come from sysfs; only a Carlinkit box is told apart by them.
+            val names = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP && device.vendorId == CARLINKIT_VID) {
+                UsbSysfsNames.namesFor(device.deviceName)
+            } else null
             return UsbDeviceIdentityPolicy.Device(
                 vendorId = device.vendorId,
                 productId = device.productId,
@@ -198,8 +204,8 @@ class UsbDeviceCompat(val wrappedDevice: UsbDevice) {
                 interfaces = interfaces,
                 deviceSubclass = device.deviceSubclass,
                 deviceProtocol = device.deviceProtocol,
-                manufacturerName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) device.manufacturerName else null,
-                productName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) device.productName else null,
+                manufacturerName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) device.manufacturerName else names?.manufacturer,
+                productName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) device.productName else names?.product,
             )
         }
 

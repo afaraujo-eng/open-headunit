@@ -30,4 +30,10 @@ class RoadroverKeyTest {
         assertNull(RoadroverKey.eventFor("mode"))
         assertNull(RoadroverKey.eventFor(""))
     }
+
+    @Test
+    fun `the Argo sends its pause button as next_saved`() {
+        assertEquals(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, RoadroverKey.eventFor("next_saved", argo = true)!!.keyCode)
+        assertEquals(KeyEvent.KEYCODE_MEDIA_NEXT, RoadroverKey.eventFor("next", argo = true)!!.keyCode)
+    }
 }

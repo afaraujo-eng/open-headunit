@@ -116,7 +116,7 @@ android {
         manifestPlaceholders["usbDeviceFilter"] =
             if (argoProfile) "@xml/usb_device_filter_argo" else "@xml/usb_device_filter"
         // The unit is 32-bit ARM and short of storage.
-        if (argoProfile) ndk { abiFilters += "armeabi-v7a" }
+        if (argoProfile) ndk { abiFilters += (project.findProperty("argoAbi") as String?) ?: "armeabi-v7a" }
 
         externalNativeBuild {
             cmake {

@@ -174,4 +174,12 @@ class CarPlayBoxPolicyTest {
         assertFalse(CarPlayBoxPolicy.phoneLeftPlugged(true, CarPlayBoxLinkSession.Phase.Ended("unplugged")))
         assertFalse(CarPlayBoxPolicy.phoneLeftPlugged(true, null))
     }
+
+    @Test
+    fun `a CarPlay-only build takes an unnamed bare 1521 as a box, and a phone never`() {
+        val bare = UsbDeviceFixtures.box1521Bare
+        assertFalse(CarPlayBoxPolicy.isBox(bare, carPlayOnly = false))
+        assertTrue(CarPlayBoxPolicy.isBox(bare, carPlayOnly = true))
+        assertFalse(CarPlayBoxPolicy.isBox(bare.copy(vendorId = 0x18D1), carPlayOnly = true))
+    }
 }

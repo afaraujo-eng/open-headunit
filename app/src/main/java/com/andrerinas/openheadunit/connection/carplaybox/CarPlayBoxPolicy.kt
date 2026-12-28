@@ -1,5 +1,6 @@
 package com.andrerinas.openheadunit.connection.carplaybox
 
+import com.andrerinas.openheadunit.BuildConfig
 import com.andrerinas.openheadunit.connection.usb.UsbDeviceIdentityPolicy.Device
 import java.util.Locale
 
@@ -20,8 +21,11 @@ object CarPlayBoxPolicy {
      * shape, or bare when its USB strings explicitly identify it as a "Magic Communication Tec." /
      * "Auto Box" dongle (e.g. Carlinkit CPC200-CCPA, #1442), because an unnamed bare 1521 can pose
      * as an Android Auto phone. A bare 1521 reports interface subclass F0 as well as FF.
+     *
+     * [carPlayOnly]: a build with no Android Auto has no phone to confuse it with, and Android 4
+     * often gives no names, so there an unnamed bare 1521 is a box too.
      */
-    fun isBox(device: Device): Boolean {
+    fun isBox(device: Device, carPlayOnly: Boolean = BuildConfig.ARGO_PROFILE): Boolean {
         if (device.vendorId != CARLINKIT_VID) return false
         if (device.productId != PID_1520 && device.productId != PID_1521) return false
         val only = device.interfaces.singleOrNull() ?: return false
@@ -31,7 +35,7 @@ object CarPlayBoxPolicy {
         val bareShape = device.deviceClass == 0x00 &&
             only.ifaceClass == 0xFF && only.protocol == 0x00 &&
             (only.subclass == 0xFF || only.subclass == 0xF0)
-        val bare = bareShape && (device.productId == PID_1520 ||
+        val bare = bareShape && (device.productId == PID_1520 || carPlayOnly ||
             com.andrerinas.openheadunit.connection.usb.UsbDeviceIdentityPolicy
                 .isMagicAutoBoxNames(device.manufacturerName, device.productName))
         return stock || bare

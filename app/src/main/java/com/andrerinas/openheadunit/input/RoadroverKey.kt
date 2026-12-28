@@ -18,10 +18,10 @@ object RoadroverKey {
     data class Event(val keyCode: Int, val edge: Edge)
 
     /** The key a broadcast's action word stands for, or null for a word this does not know. */
-    fun eventFor(action: String): Event? = when (action) {
+    fun eventFor(action: String, argo: Boolean = BuildConfig.ARGO_PROFILE): Event? = when (action) {
         // On the Argo's wheel "next_saved" is the pause button.
         "next_saved" -> Event(
-            if (BuildConfig.ARGO_PROFILE) KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE else KeyEvent.KEYCODE_MEDIA_NEXT,
+            if (argo) KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE else KeyEvent.KEYCODE_MEDIA_NEXT,
             Edge.CLICK,
         )
         "next", "search_next" -> Event(KeyEvent.KEYCODE_MEDIA_NEXT, Edge.CLICK)
