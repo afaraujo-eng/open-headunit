@@ -2,7 +2,9 @@ package com.andrerinas.openheadunit.view
 
 import android.opengl.EGL14
 import android.opengl.GLES20
+import android.os.Build
 import android.view.Surface
+import androidx.annotation.RequiresApi
 import com.andrerinas.openheadunit.utils.AppLog
 
 /**
@@ -10,7 +12,11 @@ import com.andrerinas.openheadunit.utils.AppLog
  * (the "flush black surface" step of AutoKit-style mirroring). Never throws.
  */
 object SurfaceBlackFlush {
-    fun flush(surface: Surface): Boolean {
+    fun flush(surface: Surface): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1 && draw(surface)
+
+    @RequiresApi(Build.VERSION_CODES.JELLY_BEAN_MR1)
+    private fun draw(surface: Surface): Boolean {
         var display = EGL14.EGL_NO_DISPLAY
         var eglSurface = EGL14.EGL_NO_SURFACE
         var context = EGL14.EGL_NO_CONTEXT

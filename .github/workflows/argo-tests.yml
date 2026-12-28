@@ -29,7 +29,7 @@ jobs:
       - run: sdkmanager "ndk;29.0.14206865" "cmake;3.22.1"
       - uses: gradle/actions/setup-gradle@v6
       - run: |
-          ./gradlew :app:assembleGithubDebug --stacktrace $ARGO -PargoAbi=x86 "-PappLabel=CarPlay Argo"
+          ./gradlew :app:assembleGithubDebug --stacktrace $ARGO -PargoAbi=x86 -PfakeBox=true "-PappLabel=CarPlay Argo"
           cp app/build/outputs/apk/github/debug/*.apk CarPlay-Argo-x86.apk
       - uses: actions/upload-artifact@v7
         with: { name: apk-x86, path: CarPlay-Argo-x86.apk, if-no-files-found: error }
@@ -99,6 +99,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/download-artifact@v8
         with: { name: apk-x86, path: apk }
+      - run: python3 -m pip install -q --break-system-packages pillow
       - name: Baixar o app Android Auto que já está na central
         env:
           GH_TOKEN: ${{ github.token }}

@@ -73,6 +73,13 @@ android {
     println("Building from commit: $gitDescription")
 
     sourceSets {
+        // -PfakeBox=true: a simulated CarPlay box, for the emulator test only.
+        if (project.findProperty("fakeBox") == "true") {
+            getByName("debug") {
+                java.srcDir("src/fakebox/java")
+                manifest.srcFile("src/fakebox/AndroidManifest.xml")
+            }
+        }
         getByName("main") {
             assets.srcDirs("${project.layout.buildDirectory.get().asFile}/generated/assets/root")
         }

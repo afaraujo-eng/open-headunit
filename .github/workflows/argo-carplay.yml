@@ -68,6 +68,7 @@ jobs:
           head -5 badging.txt
           grep -q "package: name='deezer.android.app'" badging.txt
           grep -q "CarPlay Argo" badging.txt
+          if unzip -p CarPlay-Argo.apk 'classes*.dex' | grep -aq FakeBox; then echo 'o simulador entrou no APK'; exit 1; fi
           grep -qiE "(minSdkVersion|sdkVersion):'16'" badging.txt
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --min-sdk-version 17 CarPlay-Argo.apk
           sha256sum CarPlay-Argo.apk

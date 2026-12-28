@@ -1729,11 +1729,11 @@ class Settings(private val context: Context) {
 
     var projectionPlatform: ProjectionPlatform
         get() {
+            // Phones belong to the app installed beside this build, whatever the wizard was told.
+            if (BuildConfig.ARGO_PROFILE) return ProjectionPlatform.CARPLAY
             val stored = ProjectionPlatform.fromKey(prefs.getString("projection-platform", null))
             if (stored != null) return stored
-            val migrated = if (BuildConfig.ARGO_PROFILE) {
-                ProjectionPlatform.CARPLAY
-            } else if (carPlayNativeEnabled || carPlayBoxEnabled) {
+            val migrated = if (carPlayNativeEnabled || carPlayBoxEnabled) {
                 ProjectionPlatform.BOTH
             } else {
                 ProjectionPlatform.ANDROID_AUTO
