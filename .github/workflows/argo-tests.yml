@@ -123,4 +123,7 @@ jobs:
           script: bash .github/scripts/argo-smoke.sh
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
-        with: { name: emulador-${{ matrix.api }}, path: smoke/, if-no-files-found: warn }
+        with:
+          name: emulador-${{ matrix.api }}
+          path: smoke/
+          if-no-files-found: warn
