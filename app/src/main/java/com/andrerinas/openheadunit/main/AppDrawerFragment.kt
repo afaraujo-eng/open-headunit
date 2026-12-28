@@ -501,7 +501,7 @@ class AppDrawerAdapter(
                 ivIcon.alpha = 1.0f
                 ivIcon.setImageDrawable(cachedIcon)
             } else {
-                ivIcon.setImageDrawable(ContextCompat.getDrawable(itemView.context, R.drawable.ic_apps))
+                ivIcon.setImageDrawable(AppCompatResources.getDrawable(itemView.context, R.drawable.ic_apps))
                 ivIcon.alpha = 0.4f
 
                 coroutineScope.launch(Dispatchers.IO) {
