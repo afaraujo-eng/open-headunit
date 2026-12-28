@@ -36,6 +36,10 @@ adb shell am broadcast -n $PKG/com.andrerinas.openheadunit.fakebox.FakeBoxReceiv
 sleep 25
 foto carplay1; sleep 1; foto carplay2
 adb shell dumpsys window windows | grep -m1 mCurrentFocus | grep -q CarPlayBoxActivity && echo "tela do CarPlay: aberta" || fail "a tela do CarPlay não ficou aberta"
+PID=$(adb shell ps | grep $PKG | head -1 | awk '{print $2}')
+adb shell "kill -3 $PID"; sleep 3; adb shell cat /data/anr/traces.txt > "$OUT/traces.txt"
+echo "--- linha principal"; sed -n '/^"main"/,/^$/p' "$OUT/traces.txt" | grep -E '^"main"|  at |waiting|native:' | head -45
+echo "--- registro da abertura"; adb logcat -d -v time | grep -E "raising|CarPlayBoxActivity|SurfaceBlack|holder|ActivityManager.*(START|Displayed|ANR)|AndroidRuntime|egl|EGL" | grep -v GLESv2 | cut -c1-190 | head -40
 adb shell input tap 200 300; sleep 3; adb shell input tap 800 150; sleep 2
 adb shell input swipe 200 500 800 500; sleep 2
 adb shell am broadcast -a com.roadrover.frontpane.keyevent.media --es action next >/dev/null; sleep 1
