@@ -121,7 +121,7 @@
         android:allowBackup="@bool/allow_backup"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/title"
+        android:label="${appLabel}"
         android:largeHeap="true"
         android:supportsRtl="true"
         tools:ignore="GoogleAppIndexingWarning">
@@ -175,7 +175,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
-                android:resource="@xml/usb_device_filter" />
+                android:resource="${usbDeviceFilter}" />
         </activity>
 
 

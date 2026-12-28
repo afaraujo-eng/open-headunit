@@ -8,6 +8,7 @@ import android.hardware.usb.UsbInterface
 import android.hardware.usb.UsbManager
 import android.content.pm.PackageManager
 import android.os.Build
+import com.andrerinas.openheadunit.BuildConfig
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.Settings
 import com.andrerinas.openheadunit.utils.Utils
@@ -91,7 +92,9 @@ class UsbDeviceCompat(val wrappedDevice: UsbDevice) {
             false
         }
 
-        fun isAndroidDevice(device: UsbDevice): Boolean = evaluate(device).accepted
+        fun isAndroidDevice(device: UsbDevice): Boolean =
+            // The CarPlay-only build leaves phones to the Android Auto app installed beside it.
+            !BuildConfig.ARGO_PROFILE && evaluate(device).accepted
 
         /**
          * [isAndroidDevice] plus the user's blacklist. Every path that acts on a device asks this

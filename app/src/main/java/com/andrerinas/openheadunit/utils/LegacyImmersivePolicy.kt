@@ -20,6 +20,13 @@ object LegacyImmersivePolicy {
         sdkInt < API_KITKAT &&
             (mode == Settings.FullscreenMode.IMMERSIVE || mode == Settings.FullscreenMode.IMMERSIVE_WITH_NOTCH)
 
+    /**
+     * Whether to set SYSTEM_UI_FLAG_HIDE_NAVIGATION. Before KitKat it puts an invisible window over
+     * the app that swallows the first touch, only to bring back a bar this unit may not have.
+     */
+    fun hidesNavigation(sdkInt: Int, hasNavigationBar: Boolean): Boolean =
+        sdkInt >= API_KITKAT || hasNavigationBar
+
     /** True when the system has shown the navigation bar again (it clears the hide flag). */
     fun barsShown(systemUiVisibility: Int): Boolean = (systemUiVisibility and FLAG_HIDE_NAVIGATION) == 0
 }

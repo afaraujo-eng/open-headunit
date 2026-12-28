@@ -30,4 +30,11 @@ class LegacyImmersivePolicyTest {
         assertTrue(LegacyImmersivePolicy.barsShown(View.SYSTEM_UI_FLAG_LAYOUT_STABLE))
         assertTrue(LegacyImmersivePolicy.barsShown(0))
     }
+
+    @Test
+    fun `leaves the navigation flag off before KitKat on a unit with no bar`() {
+        assertFalse(LegacyImmersivePolicy.hidesNavigation(17, hasNavigationBar = false))
+        assertTrue(LegacyImmersivePolicy.hidesNavigation(17, hasNavigationBar = true))
+        assertTrue(LegacyImmersivePolicy.hidesNavigation(19, hasNavigationBar = false))
+    }
 }

@@ -93,7 +93,8 @@ android {
         // installs, testers) and existing users just get a normal update. Only the display name
         // changed to Open Headunit. The code package and namespace stay openheadunit, so the
         // applicationId deliberately differs from the namespace, like com.google.talk for Hangouts.
-        applicationId = "com.andrerinas.headunitrevived"
+        // -PappIdOverride=<package>: the factory unit of the Fiat Argo installs only packages from a fixed list.
+        applicationId = (project.findProperty("appIdOverride") as String?) ?: "com.andrerinas.headunitrevived"
         minSdk = 16
         targetSdk = 36
         versionCode = 135
@@ -107,6 +108,15 @@ android {
         // This is scanned at build time from values-XX directories
         buildConfigField("String", "AVAILABLE_LOCALES", "\"${availableLocales.joinToString(",")}\"")
         buildConfigField("String", "GIT_SHA", "\"$gitDescription\"")
+
+        // -PargoProfile=true: CarPlay-only build for the 9" factory unit of the Fiat Argo (AC8317, Android 4.2.2).
+        val argoProfile = project.findProperty("argoProfile") == "true"
+        buildConfigField("boolean", "ARGO_PROFILE", argoProfile.toString())
+        manifestPlaceholders["appLabel"] = (project.findProperty("appLabel") as String?) ?: "@string/title"
+        manifestPlaceholders["usbDeviceFilter"] =
+            if (argoProfile) "@xml/usb_device_filter_argo" else "@xml/usb_device_filter"
+        // The unit is 32-bit ARM and short of storage.
+        if (argoProfile) ndk { abiFilters += "armeabi-v7a" }
 
         externalNativeBuild {
             cmake {
@@ -194,7 +204,11 @@ android {
         }
 
         getByName("debug") {
-            // debugging setup
+            // A fixed key, when there is one, lets a new APK install over the previous one.
+            val relConfig = signingConfigs.getByName("release")
+            if (project.findProperty("argoProfile") == "true" && relConfig.storeFile?.exists() == true) {
+                signingConfig = relConfig
+            }
         }
     }
 

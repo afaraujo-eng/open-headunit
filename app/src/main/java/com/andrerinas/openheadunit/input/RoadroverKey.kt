@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.input
 
 import android.view.KeyEvent
+import com.andrerinas.openheadunit.BuildConfig
 
 /**
  * Wheel media keys on Roadrover / Autochips AC8317 units. The car info service sends next, previous
@@ -18,7 +19,12 @@ object RoadroverKey {
 
     /** The key a broadcast's action word stands for, or null for a word this does not know. */
     fun eventFor(action: String): Event? = when (action) {
-        "next", "next_saved", "search_next" -> Event(KeyEvent.KEYCODE_MEDIA_NEXT, Edge.CLICK)
+        // On the Argo's wheel "next_saved" is the pause button.
+        "next_saved" -> Event(
+            if (BuildConfig.ARGO_PROFILE) KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE else KeyEvent.KEYCODE_MEDIA_NEXT,
+            Edge.CLICK,
+        )
+        "next", "search_next" -> Event(KeyEvent.KEYCODE_MEDIA_NEXT, Edge.CLICK)
         "prev", "search_pre" -> Event(KeyEvent.KEYCODE_MEDIA_PREVIOUS, Edge.CLICK)
         "play_pause" -> Event(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, Edge.CLICK)
         "ff_start" -> Event(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, Edge.DOWN)

@@ -14,9 +14,14 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.andrerinas.openheadunit.BuildConfig
 import java.lang.ref.WeakReference
 
 object SystemUI {
+
+    /** The Argo factory unit has no navigation bar. */
+    private fun hidesNavigation(): Boolean =
+        LegacyImmersivePolicy.hidesNavigation(Build.VERSION.SDK_INT, hasNavigationBar = !BuildConfig.ARGO_PROFILE)
 
     /**
      * Keeps immersive full screen hidden on API 16 to 18, after [apply]: those versions have no
@@ -27,6 +32,8 @@ object SystemUI {
      */
     fun keepLegacyBarsHidden(window: Window, mode: Settings.FullscreenMode) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) return
+        // Nothing hides the navigation bar, so nothing has to hide it again.
+        if (!hidesNavigation()) return
         val decor = window.decorView
         if (!LegacyImmersivePolicy.applies(Build.VERSION.SDK_INT, mode)) {
             decor.setOnSystemUiVisibilityChangeListener(null)
@@ -104,8 +111,8 @@ object SystemUI {
                 Settings.FullscreenMode.IMMERSIVE, Settings.FullscreenMode.IMMERSIVE_WITH_NOTCH -> {
                     flags = flags or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or 
                             View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                            View.SYSTEM_UI_FLAG_FULLSCREEN or 
-                            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                            View.SYSTEM_UI_FLAG_FULLSCREEN
+                    if (hidesNavigation()) flags = flags or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                             
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
                         flags = flags or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY

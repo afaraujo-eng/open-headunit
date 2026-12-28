@@ -13,6 +13,7 @@ import android.hardware.usb.UsbDevice
 import android.location.Location
 import android.media.AudioManager
 import android.os.Build
+import com.andrerinas.openheadunit.BuildConfig
 import com.andrerinas.openheadunit.aap.DimPolicy
 import com.andrerinas.openheadunit.input.InputAction
 import com.andrerinas.openheadunit.input.InputActionCodec
@@ -1030,7 +1031,7 @@ class Settings(private val context: Context) {
 
     /** Opens a plugged-in CarPlay box instead of ignoring it. Off until a real box and iPhone pass. */
     var carPlayBoxEnabled: Boolean
-        get() = prefs.getBoolean("carplay-box-enabled", false)
+        get() = prefs.getBoolean("carplay-box-enabled", BuildConfig.ARGO_PROFILE)
         set(value) { prefs.edit().putBoolean("carplay-box-enabled", value).apply() }
 
     /** Opens an iPhone itself, with no box. Off until an iPhone round passes. */
@@ -1356,7 +1357,7 @@ class Settings(private val context: Context) {
      * [com.andrerinas.openheadunit.decoder.video.DecoderConfigLadder].
      */
     var debugVideoLowLatency: Boolean
-        get() = prefs.getBoolean("debug-video-low-latency", false)
+        get() = prefs.getBoolean("debug-video-low-latency", BuildConfig.ARGO_PROFILE)
         set(value) { prefs.edit().putBoolean("debug-video-low-latency", value).apply() }
 
     /**
@@ -1694,7 +1695,8 @@ class Settings(private val context: Context) {
         ConnectionKind.WIFI, ConnectionKind.NATIVE_AA -> setOf(ConnectionMode.WIFI)
         ConnectionKind.SELF_MODE -> setOf(ConnectionMode.SELF)
         ConnectionKind.ALL -> setOf(ConnectionMode.USB, ConnectionMode.WIFI)
-        ConnectionKind.UNSET -> emptySet()
+        // The CarPlay-only build talks to its box over USB; no wireless listener is wanted.
+        ConnectionKind.UNSET -> if (BuildConfig.ARGO_PROFILE) setOf(ConnectionMode.USB) else emptySet()
     }
 
     /** Whether USB-related settings should be shown (empty selection shows everything). */
@@ -1729,7 +1731,9 @@ class Settings(private val context: Context) {
         get() {
             val stored = ProjectionPlatform.fromKey(prefs.getString("projection-platform", null))
             if (stored != null) return stored
-            val migrated = if (carPlayNativeEnabled || carPlayBoxEnabled) {
+            val migrated = if (BuildConfig.ARGO_PROFILE) {
+                ProjectionPlatform.CARPLAY
+            } else if (carPlayNativeEnabled || carPlayBoxEnabled) {
                 ProjectionPlatform.BOTH
             } else {
                 ProjectionPlatform.ANDROID_AUTO
