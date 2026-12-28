@@ -36,9 +36,6 @@ adb shell am broadcast -n $PKG/com.andrerinas.openheadunit.fakebox.FakeBoxReceiv
 sleep 25
 foto carplay1; sleep 1; foto carplay2
 adb shell dumpsys window windows | grep -m1 mCurrentFocus | grep -q CarPlayBoxActivity && echo "tela do CarPlay: aberta" || fail "a tela do CarPlay não ficou aberta"
-PID=$(adb shell ps | grep $PKG | head -1 | awk '{print $2}')
-adb shell "kill -3 $PID"; sleep 3; adb shell cat /data/anr/traces.txt > "$OUT/traces.txt"
-echo "--- linha principal"; sed -n '/^"main"/,/^$/p' "$OUT/traces.txt" | grep -E '^"main"|  at |waiting|native:' | head -45
 echo "--- registro da abertura"; adb logcat -d -v time | grep -E "raising|CarPlayBoxActivity|SurfaceBlack|holder|ActivityManager.*(START|Displayed|ANR)|AndroidRuntime|Caused by" | grep -v 'D/AndroidRuntime' | cut -c1-190 | head -40
 adb shell input tap 200 300; sleep 3; adb shell input tap 800 150; sleep 2
 adb shell input swipe 200 500 800 500; sleep 2
@@ -48,20 +45,32 @@ adb logcat -d -v threadtime > "$OUT/logcat-carplay.txt"
 grep -E "FakeBox|CarPlayBox:|SurfaceBlackFlush|Roadrover media" "$OUT/logcat-carplay.txt" | cut -c1-170 | head -60
 [ "$(grep -c 'FakeBox.*touch action' "$OUT/logcat-carplay.txt")" -ge 6 ] || fail "toques não chegaram ao adaptador"
 echo "--- decodificador"; grep -vE "FakeBox|CarPlayBox:|dalvikvm|AudioTrack" "$OUT/logcat-carplay.txt" | grep -iE "VideoDecoder|codec|OMX|decoder|stage|ACodec|render|gralloc|SurfaceTexture|SurfaceFlinger|dropp|stall" | cut -c1-230 | awk '!v[substr($0,45,90)]++' | head -70
-python3 - "$OUT" <<'P' || fail "o vídeo não apareceu ou está parado"
+cat > /tmp/ver.py <<'P'
 import sys
 from PIL import Image
-o=sys.argv[1]; a=Image.open(o+'/carplay1.png').convert('RGB'); b=Image.open(o+'/carplay2.png').convert('RGB')
-print('tela',a.size); w,h=a.size
+a,b=(Image.open(p).convert('RGB') for p in sys.argv[1:3])
+w,h=a.size
 if h>w: a=a.rotate(90,expand=True); b=b.rotate(90,expand=True); w,h=a.size
-l=a.getpixel((w//4,h//8)); r=a.getpixel((w*3//4,h//8)); print('esquerda',l,'direita',r)
-mov=sum(x!=y for x,y in zip(a.getdata(),b.getdata())); print('pixels que mudaram',mov)
+l=a.getpixel((w//4,h//4)); r=a.getpixel((w*3//4,h//4))
+mov=sum(x!=y for x,y in zip(a.getdata(),b.getdata()))
 ok=l[1]>120 and l[1]>l[2]+40 and r[2]>120 and r[2]>r[1]+40 and mov>2000
+print('verde/azul:',l,r,'| pixels que mudaram:',mov,'|','VIDEO VISIVEL' if ok else 'SEM VIDEO')
 sys.exit(0 if ok else 1)
 P
+echo "--- vídeo na tela (API $api)"
+python3 -W ignore /tmp/ver.py "$OUT/carplay1.png" "$OUT/carplay2.png"; app=$?
 adb shell input keyevent 4; sleep 4
 adb shell ps | grep -q $PKG || fail "o app caiu ao sair do CarPlay"
-
+# Controle: o player do próprio Android, com o mesmo vídeo, no mesmo emulador.
+adb push app/src/fakebox/video/controle.mp4 /data/local/tmp/controle.mp4 >/dev/null 2>&1; adb shell chmod 644 /data/local/tmp/controle.mp4
+adb shell am start -a android.intent.action.VIEW -d file:///data/local/tmp/controle.mp4 -t video/mp4 >/dev/null; sleep 10
+foto controle1; sleep 1; foto controle2; adb shell dumpsys window windows | grep -m1 mCurrentFocus
+echo -n "controle: "; python3 -W ignore /tmp/ver.py "$OUT/controle1.png" "$OUT/controle2.png"; ctl=$?
+if [ $app -ne 0 ]; then
+  if [ $ctl -ne 0 ]; then echo "::warning::API $api: nem o player do Android mostra vídeo neste emulador; teste de imagem inconclusivo"
+  else fail "o player do Android mostra o vídeo, o app não"; fi
+fi
+adb shell input keyevent 3; sleep 2
 adb logcat -c
 adb shell monkey -p $PKG --throttle 200 --pct-syskeys 0 -s 42 -v 1500 > "$OUT/monkey.txt" 2>&1
 tail -3 "$OUT/monkey.txt"
